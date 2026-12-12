@@ -1,0 +1,17 @@
+{
+  "slug": "royal-shop",
+  "mode": "product",
+  "name": "माचिस दुकान",
+  "city": "शि.ना.",
+  "whatsapp": "919993381849",
+  "upi": "",
+  "open": "06:30",
+  "close": "21:00",
+  "items": [
+    {
+      "name": "माचिस matchstick",
+      "price": 2,
+      "unit": "1 piece"
+    }
+  ]
+}
