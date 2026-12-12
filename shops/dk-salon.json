@@ -9,7 +9,6 @@
   "close": "08:00",
   "slotMin": 30,
   "offDays": [
-    0,
     1,
     3,
     4,
