@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop WhatsApp Page</title>
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--tx:#1d2420;--mu:#68716c;--pr:#0f7a43;--on:#fff;--bd:#dfdbd0;--er:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121613;--card:#1b211d;--tx:#eef1ee;--mu:#9aa49e;--pr:#34c474;--on:#04210f;--bd:#2c352f;--er:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 14px 110px}
+h1{font-size:1.55rem;margin:4px 0 2px;letter-spacing:-.01em}
+h2{font-size:1rem;margin:20px 0 8px}
+.mu{color:var(--mu);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+label.it{display:flex;gap:10px;align-items:center;padding:11px 12px;margin:6px 0;background:var(--card);border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+label.it input{width:20px;height:20px;accent-color:var(--pr)}
+label.it .g{flex:1}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+input[type=checkbox],input[type=radio]{width:auto}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:10px;background:var(--pr);color:var(--on);font:600 1rem inherit;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.btn.s{background:transparent;color:var(--pr);border:1.5px solid var(--pr)}
+.btn.sm{display:inline-block;width:auto;padding:9px 14px;font-size:.9rem}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{padding:10px 4px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-size:.9rem;cursor:pointer}
+.slot[aria-pressed=true]{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:520px;margin:auto}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:1.2rem;cursor:pointer}
+.err{color:var(--er)}
+.f{display:grid;gap:4px;margin:8px 0;font-size:.9rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{padding:6px 10px;border:1px solid var(--bd);border-radius:20px;font-size:.85rem;display:flex;gap:5px;align-items:center}
+pre{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;overflow-x:auto;font-size:.78rem;max-height:240px}
+canvas{max-width:100%;height:auto;border:1px solid var(--bd);border-radius:8px}
+.ir{display:grid;grid-template-columns:1fr 70px 64px 34px;gap:6px;margin:6px 0}
+</style>
+</head>
+<body>
+<main id="app"><p class="mu">Loading…</p></main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app'), P=new URLSearchParams(location.search);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const tm=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return h*60+(m||0)};
+const fmt=m=>{const h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${(h%12)||12}:${mm} ${h<12?'AM':'PM'}`};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const wa=(n,t)=>`https://wa.me/${String(n).replace(/\D/g,'')}?text=${encodeURIComponent(t)}`;
+const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+(async function init(){
+  if(P.get('admin')==='1'||!P.has('s')) return builder();
+  try{
+    const r=await fetch(`./shops/${clean(P.get('s'))}.json`,{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    if(!d||!Array.isArray(d.items)||!d.whatsapp) throw 0;
+    customer(d);
+  }catch(e){
+    app.innerHTML=`<h1>Oops! Page nahi mila 🙏</h1><p class="mu">Ye shop ka page load nahi ho paya. QR dobara scan karein, ya shop wale se link maang lein. Internet bhi check kar lein.</p><a class="btn" href="?admin=1">Operator Builder kholein</a>`;
+  }
+})();
+
+/* ---------------- CUSTOMER MODE ---------------- */
+function customer(s){
+  document.title=s.name+' – WhatsApp';
+  const svc=s.mode!=='product', sel={}, st={date:'',slot:''};
+  const off=(s.offDays||[]);
+  let h=`<h1>${esc(s.name)}</h1><div class="mu">${esc(s.city)}${s.open?` • ${fmt(tm(s.open))} – ${fmt(tm(s.close))}`:''}</div>`;
+  h+=`<h2>${svc?'Service chunein':'Items chunein'}</h2>`;
+  if(svc){
+    h+=s.items.map((it,i)=>`<label class="it"><input type="checkbox" data-i="${i}"><span class="g"><b>${esc(it.name)}</b><br><span class="mu">${it.min?it.min+' min':''}</span></span><b>${rs(it.price)}</b></label>`).join('');
+    h+=`<h2>Date aur time</h2><input type="date" id="date" min="${today()}"><p id="dmsg" class="mu"></p><div class="slots" id="slots"></div>`;
+  }else{
+    h+=s.items.map((it,i)=>`<div class="card row"><div><b>${esc(it.name)}</b><br><span class="mu">${rs(it.price)}${it.unit?' / '+esc(it.unit):''}</span></div><div class="qty"><button data-m="${i}" aria-label="kam karein">−</button><b id="q${i}">0</b><button data-p="${i}" aria-label="badhayein">+</button></div></div>`).join('');
+    h+=`<h2>Delivery</h2><div class="chips"><label><input type="radio" name="dt" value="Home delivery" checked> Home delivery</label><label><input type="radio" name="dt" value="Pickup"> Pickup</label></div><div class="f" id="adrw"><span>Address</span><textarea id="adr" rows="2" placeholder="Ghar ka pata"></textarea></div>`;
+  }
+  h+=`<h2>Aapka naam</h2><input id="nm" placeholder="Naam likhein" autocomplete="name">`;
+  h+=`<div class="bar"><div><div class="row" style="margin-bottom:8px"><span id="sum" class="mu"></span><b id="tot"></b></div><a class="btn" id="go" role="button">${svc?'WhatsApp par book karein':'WhatsApp par order karein'}</a>${s.upi?`<a class="btn s" id="upi" style="margin-top:8px" role="button">UPI se pay karein</a>`:''}</div></div>`;
+  app.innerHTML=h;
+
+  const lines=()=>s.items.map((it,i)=>[it,svc?(sel[i]?1:0):(sel[i]||0)]).filter(x=>x[1]>0);
+  const total=()=>lines().reduce((a,[it,q])=>a+it.price*q,0);
+  function slots(){
+    const box=$('#slots'), d=$('#date').value; st.slot=''; box.innerHTML=''; $('#dmsg').textContent='';
+    if(!d){$('#dmsg').textContent='Pehle date chunein.';return upd()}
+    if(off.includes(new Date(d+'T00:00').getDay())){$('#dmsg').textContent='Is din shop band rehta hai. Dusri date chunein.';$('#dmsg').className='err';return upd()}
+    $('#dmsg').className='mu';
+    const step=Math.max(5,s.slotMin||30), now=new Date(), isT=d===today(), nm=now.getHours()*60+now.getMinutes();
+    let n=0;
+    for(let t=tm(s.open||'09:00');t+step<=tm(s.close||'21:00');t+=step){
+      if(isT&&t<=nm) continue; n++;
+      const b=document.createElement('button');b.className='slot';b.textContent=fmt(t);b.setAttribute('aria-pressed','false');
+      b.onclick=()=>{box.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');st.slot=fmt(t);upd()};
+      box.appendChild(b);
+    }
+    if(!n)$('#dmsg').textContent='Is din ke liye slot nahi bache. Dusri date chunein.';
+    upd();
+  }
+  function msg(){
+    const L=lines().map(([it,q])=>svc?`• ${it.name} (${rs(it.price)})`:`• ${it.name} x ${q}${it.unit?' '+it.unit:''} = ${rs(it.price*q)}`).join('\n');
+    const nm=$('#nm').value.trim();
+    if(svc) return `Namaste ${s.name}! Booking karni hai.\n\n${L}\n\nDate: ${st.date}\nTime: ${st.slot}\nTotal: ${rs(total())}\nNaam: ${nm}`;
+    const dt=document.querySelector('[name=dt]:checked').value;
+    return `Namaste ${s.name}! Order karna hai.\n\n${L}\n\nTotal: ${rs(total())}\n${dt}${dt==='Pickup'?'':'\nAddress: '+$('#adr').value.trim()}\nNaam: ${nm}`;
+  }
+  function ready(){
+    if(!lines().length||!$('#nm').value.trim()) return false;
+    if(svc) return !!(st.slot&&st.date);
+    return document.querySelector('[name=dt]:checked').value==='Pickup'||!!$('#adr').value.trim();
+  }
+  function upd(){
+    const l=lines(), tot=total();
+    $('#sum').textContent=l.length?`${l.length} item${l.length>1?'s':''}${svc?' • '+l.reduce((a,[it])=>a+(it.min||0),0)+' min':''}`:'Kuch chunein';
+    $('#tot').textContent=rs(tot);
+    const g=$('#go'), ok=ready();
+    g.setAttribute('aria-disabled',!ok); g.href=ok?wa(s.whatsapp,msg()):'#'; g.target='_blank'; g.rel='noopener';
+    if(s.upi){const u=$('#upi');u.setAttribute('aria-disabled',tot<=0);u.href=tot>0?`upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.name)}&am=${tot}&cu=INR`:'#'}
+  }
+  app.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.dataset.i!==undefined) sel[t.dataset.i]=t.checked;
+    if(t.id==='date'){st.date=t.value;return slots()}
+    if(t.name==='dt') $('#adrw').style.display=t.value==='Pickup'?'none':'';
+    upd();
+  });
+  app.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const i=b.dataset.p??b.dataset.m; if(i===undefined) return;
+    sel[i]=Math.max(0,(sel[i]||0)+(b.dataset.p!==undefined?1:-1)); $('#q'+i).textContent=sel[i]; upd();
+  });
+  if(svc) slots();
+  upd();
+}
+
+/* ---------------- OPERATOR BUILDER ---------------- */
+function builder(){
+  document.title='Operator Builder';
+  let sh={slug:'',mode:'service',name:'',city:'',whatsapp:'91',upi:'',open:'10:00',close:'21:00',slotMin:30,offDays:[],items:[{name:'',price:0,min:30,unit:''}]};
+  const base=location.href.split('?')[0].split('#')[0];
+  const out=()=>{
+    const o={slug:clean(sh.slug),mode:sh.mode,name:sh.name.trim(),city:sh.city.trim(),whatsapp:sh.whatsapp.replace(/\D/g,''),upi:sh.upi.trim(),open:sh.open,close:sh.close};
+    const svc=sh.mode==='service';
+    if(svc){o.slotMin=+sh.slotMin||30;o.offDays=sh.offDays.slice().sort()}
+    o.items=sh.items.filter(i=>i.name.trim()).map(i=>svc?{name:i.name.trim(),price:+i.price||0,min:+i.min||0,unit:''}:{name:i.name.trim(),price:+i.price||0,unit:(i.unit||'').trim()});
+    return o;
+  };
+  const link=()=>`${$('#base')?$('#base').value.trim():base}?s=${clean(sh.slug)}`;
+  function draw(){
+    const svc=sh.mode==='service';
+    app.innerHTML=`<h1>Operator Builder</h1><p class="mu">Shop banayein, JSON download karein, QR print karein. Customer ko ye page nahi dikhta.</p>
+    <div class="card">
+      <div class="f"><span>Purani shop load karein (slug)</span><div class="row"><input id="ls" placeholder="royal-salon"><button class="btn sm s" id="ld">Load</button></div></div>
+      <div class="g2"><div class="f"><span>Slug (URL ka naam)</span><input data-k="slug" value="${esc(sh.slug)}" placeholder="royal-salon"></div>
+      <div class="f"><span>Type</span><select data-k="mode"><option value="service"${svc?' selected':''}>Service (booking)</option><option value="product"${svc?'':' selected'}>Product (order)</option></select></div></div>
+      <div class="g2"><div class="f"><span>Shop ka naam</span><input data-k="name" value="${esc(sh.name)}"></div><div class="f"><span>City</span><input data-k="city" value="${esc(sh.city)}"></div></div>
+      <div class="g2"><div class="f"><span>WhatsApp (91 ke saath)</span><input data-k="whatsapp" inputmode="numeric" value="${esc(sh.whatsapp)}"></div><div class="f"><span>UPI ID (optional)</span><input data-k="upi" value="${esc(sh.upi)}"></div></div>
+      <div class="g2"><div class="f"><span>Khulne ka time</span><input type="time" data-k="open" value="${sh.open}"></div><div class="f"><span>Band hone ka time</span><input type="time" data-k="close" value="${sh.close}"></div></div>
+      ${svc?`<div class="f"><span>Slot (minutes)</span><input type="number" min="5" step="5" data-k="slotMin" value="${sh.slotMin}"></div>
+      <div class="f"><span>Band rehne ke din</span><div class="chips">${days.map((d,i)=>`<label><input type="checkbox" data-d="${i}"${sh.offDays.includes(i)?' checked':''}>${d}</label>`).join('')}</div></div>`:''}
+    </div>
+    <h2>Items</h2><div id="items">${sh.items.map((it,i)=>`<div class="ir"><input data-n="${i}" data-f="name" placeholder="Naam" value="${esc(it.name)}"><input data-n="${i}" data-f="price" type="number" min="0" placeholder="₹" value="${it.price}">${svc?`<input data-n="${i}" data-f="min" type="number" min="0" placeholder="min" value="${it.min}">`:`<input data-n="${i}" data-f="unit" placeholder="kg/pc" value="${esc(it.unit)}">`}<button class="slot" data-x="${i}" aria-label="hatayein">✕</button></div>`).join('')}</div>
+    <button class="btn sm s" id="add">+ Item jodein</button>
+    <h2>Download</h2>
+    <div class="card"><div class="f"><span>Site ka base link (GitHub Pages)</span><input id="base" value="${esc(base)}"></div>
+    <p class="mu" id="lk" style="word-break:break-all"></p>
+    <div class="g2"><button class="btn" id="dj">JSON download</button><button class="btn s" id="qr">QR banao</button></div>
+    <p class="mu">JSON ko repo ke <code>shops/</code> folder me upload karein. Baad me rates badalne ho to sirf JSON edit karein — QR wahi rahega.</p>
+    <div id="qrbox" style="margin-top:10px"></div></div>
+    <details><summary class="mu">JSON preview</summary><pre id="pv"></pre></details>`;
+    upd();
+  }
+  function upd(){$('#pv').textContent=JSON.stringify(out(),null,2);$('#lk').textContent=link()}
+  app.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.dataset.k){sh[t.dataset.k]=t.value;if(t.dataset.k==='mode')draw();else upd()}
+    else if(t.dataset.n!==undefined){sh.items[t.dataset.n][t.dataset.f]=t.value;upd()}
+    else if(t.dataset.d!==undefined){const d=+t.dataset.d;sh.offDays=t.checked?[...new Set([...sh.offDays,d])]:sh.offDays.filter(x=>x!==d);upd()}
+    else if(t.id==='base')upd();
+  });
+  app.addEventListener('click',async e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.id==='add'){sh.items.push({name:'',price:0,min:30,unit:''});draw()}
+    else if(b.dataset.x!==undefined){sh.items.splice(b.dataset.x,1);if(!sh.items.length)sh.items.push({name:'',price:0,min:30,unit:''});draw()}
+    else if(b.id==='ld'){
+      const k=clean($('#ls').value); if(!k) return;
+      try{const r=await fetch(`./shops/${k}.json`,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+        sh={...sh,...d,offDays:d.offDays||[],slotMin:d.slotMin||30,items:(d.items||[]).map(i=>({min:30,unit:'',...i}))};draw()}
+      catch(_){alert('Ye slug nahi mila. Spelling check karein.')}
+    }
+    else if(b.id==='dj'){
+      const o=out(); if(!o.slug||!o.name||o.whatsapp.length<10||!o.items.length) return alert('Slug, naam, WhatsApp (91 ke saath) aur kam se kam ek item zaroori hai.');
+      save(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),o.slug+'.json');
+    }
+    else if(b.id==='qr') makeQR();
+  });
+  function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+  function loadQR(){return new Promise((ok,no)=>{if(window.QRCode)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+  async function makeQR(){
+    const box=$('#qrbox'), o=out(), url=link();
+    if(!o.slug) return alert('Pehle slug likhein.');
+    try{await loadQR()}catch(_){box.innerHTML=`<p class="err">QR library load nahi hui (internet check karein). Is link ko kisi QR generator me daal sakte hain:</p><p style="word-break:break-all">${esc(url)}</p>`;return}
+    const tmp=document.createElement('div');
+    new QRCode(tmp,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});
+    setTimeout(()=>{
+      const src=tmp.querySelector('canvas'); if(!src){box.innerHTML='<p class="err">QR nahi ban paya. Page refresh karke dobara try karein.</p>';return}
+      const c=document.createElement('canvas');c.width=600;c.height=730;const x=c.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,600,730);x.drawImage(src,44,44,512,512);
+      x.fillStyle='#111';x.textAlign='center';x.font='bold 36px sans-serif';x.fillText(o.name||o.slug,300,610,540);
+      x.font='24px sans-serif';x.fillStyle='#444';x.fillText(o.mode==='service'?'Scan karke WhatsApp par book karein':'Scan karke WhatsApp par order karein',300,655,540);
+      x.font='18px sans-serif';x.fillStyle='#777';x.fillText(o.city,300,692,540);
+      box.innerHTML='';box.appendChild(c);
+      const d=document.createElement('button');d.className='btn';d.style.marginTop='10px';d.textContent='QR PNG download';
+      d.onclick=()=>c.toBlob(b=>save(b,o.slug+'-qr.png'));box.appendChild(d);
+    },80);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
