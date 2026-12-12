@@ -1,0 +1,18 @@
+{
+  "slug": "royal-salon",
+  "mode": "service",
+  "name": "Royal Salon",
+  "city": "Raipur",
+  "whatsapp": "919876543210",
+  "upi": "royalsalon@upi",
+  "open": "10:00",
+  "close": "21:00",
+  "slotMin": 30,
+  "offDays": [0],
+  "items": [
+    { "name": "Haircut", "price": 150, "min": 30, "unit": "" },
+    { "name": "Beard Trim", "price": 100, "min": 15, "unit": "" },
+    { "name": "Hair Spa", "price": 600, "min": 45, "unit": "" },
+    { "name": "Facial", "price": 500, "min": 40, "unit": "" }
+  ]
+}
