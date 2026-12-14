@@ -1,0 +1,22 @@
+{
+  "slug": "dukan60",
+  "mode": "product",
+  "name": "MY Shop",
+  "city": "शि.ना.",
+  "whatsapp": "919993381849",
+  "upi": "",
+  "open": "06:45",
+  "close": "08:00",
+  "items": [
+    {
+      "name": "🥛 अमूल दूध",
+      "price": 10,
+      "unit": "pc/1"
+    },
+    {
+      "name": "🥚 अंडा",
+      "price": 8,
+      "unit": "peice/1"
+    }
+  ]
+}
